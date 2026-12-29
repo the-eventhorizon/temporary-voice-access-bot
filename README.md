@@ -1,6 +1,24 @@
 # Temporary Voice Access Bot
 
-A TypeScript/discord.js bot that grants configured Discord roles temporarily after approval from an authorized member currently in the requested voice channel. Requests can be submitted from anywhere; the bot does not use a waiting-room channel.
+A TypeScript and discord.js bot that grants temporary Discord roles after approval from an authorized member who is currently in the requested voice channel. Requests can come from slash commands or a persistent request-panel button, so no waiting-room channel is required.
+
+**Features**
+
+- SQLite-backed role/channel mappings, server settings, requests, grants, and deadlines
+- Approval by role holders who are currently inside the requested voice channel
+- Temporary role assignment with join, departure-grace, and expiration lifecycles
+- Automatic restart recovery and retryable cleanup when Discord rejects a role removal
+- English and German bot messages, configured per server
+- Optional authenticated web administration interface
+- Docker support with persistent SQLite storage
+
+**How it works**
+
+1. An administrator maps access roles to voice channels.
+2. A member requests a role with `/request-access` or the request-panel button.
+3. The bot sends an approval request to the target voice channel's attached text chat.
+4. An authorized role holder in that voice channel approves or denies the request.
+5. After approval, the bot assigns the role for the configured grace period and removes it when the deadline is reached or the member leaves the channel.
 
 ## Architecture and lifecycle
 
@@ -95,6 +113,8 @@ docker build -t temporary-voice-access-bot .
 Or build and start the configured Compose service:
 
 ```sh
+cp .env.example .env
+# Set DISCORD_TOKEN, DISCORD_APPLICATION_ID, and WEB_ADMIN_AUTH_SECRET.
 docker compose up -d --build
 docker compose logs -f bot
 ```
@@ -157,7 +177,7 @@ Keep the `data` directory on persistent storage and run only one bot process aga
 Common issues:
 
 - **Commands do not appear:** verify `DISCORD_APPLICATION_ID`, bot invitation scope `applications.commands`, and (for guild registration) `DISCORD_DEFAULT_GUILD_ID`.
-- **Requests cannot be posted:** grant the bot View Channel, Send Messages, Embed Links, and Read Message History (and Connect for Voice channels) in the requested voice channel's attached text chat.
+- **Requests cannot be posted:** grant the bot View Channel, Send Messages, Embed Links, and Read Message History in the requested voice channel's attached text chat.
 - **Roles cannot be granted or removed:** grant Manage Roles and move the bot's highest role above every managed role.
 - **No one can decide a request:** ensure a member has the requested access role and is currently in the exact target voice channel.
 - **Member state is unavailable:** enable the Server Members privileged intent in the Developer Portal and retain the configured gateway intents.
